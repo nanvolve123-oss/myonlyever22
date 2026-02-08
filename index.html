@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Halaman Login Smooth Transition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        /* 1. CSS DASAR */
+        body, html {
+            margin: 0; padding: 0; height: 100%;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden; background-color: #000; 
+        }
+
+        #starCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+        #mainWrapper {
+            position: relative; height: 100vh; width: 100%;
+            transition: transform 1.8s cubic-bezier(0.65, 0, 0.35, 1), opacity 1.5s ease-in-out;
+            opacity: 1; z-index: 1;
+        }
+
+        .bg-image {
+            background-image: url('./background.jpg.png'); 
+            height: 100%; background-position: center; background-size: cover;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .login-container {
+            background-color: rgba(255, 255, 255, 0.5); backdrop-filter: blur(5px); 
+            padding: 40px; border-radius: 30px; text-align: center; width: 450px;
+            transition: opacity 0.8s ease;
+        }
+
+        .total-exit { transform: translateY(-100vh) !important; opacity: 0 !important; }
+        .box-fade { opacity: 0; }
+        input { width: 80%; padding: 10px; margin: 10px 0; border-radius: 5px; border: none; }
+        button { padding: 12px 60px; border-radius: 25px; border: none; cursor: pointer; font-weight: bold; }
+
+        .now-playing {
+            position: fixed; top: 40px; right: -350px; 
+            width: 200px; background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(10px); padding: 20px; border-radius: 25px 0 0 25px; 
+            box-shadow: -5px 5px 20px rgba(0,0,0,0.15);
+            display: flex; flex-direction: column; align-items: center;
+            transition: right 0.8s cubic-bezier(0.68, -0.55, 0.27, 1.55); z-index: 9999;
+        }
+        .now-playing.show { right: 0; }
+        .cover-art { width: 100px; height: 100px; border-radius: 12px; background-image: url('./cover.jpg.jpg'); background-size: cover; background-position: center;}
+
+        .wish-container {
+            position: fixed; left: 50%; top: 150%; 
+            transform: translate(-50%, -50%);
+            display: flex; align-items: center; justify-content: center;
+            width: 80%; max-width: 1000px;
+            transition: top 0.8s ease-out, opacity 0.8s ease;
+            opacity: 0; z-index: 10;
+        }
+
+        .wish-text-content {
+            color: white; font-family: 'Quicksand', sans-serif;
+            font-size: 20px; line-height: 1.6; text-align: left;
+            flex: 1; padding-right: 40px;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        .wish-photo {
+            width: 300px; height: 400px; border-radius: 20px;
+            object-fit: cover; border: 3px solid rgba(255,255,255,0.5);
+            box-shadow: 0 0 30px rgba(255,255,255,0.2);
+        }
+
+        .show-now { top: 50% !important; opacity: 1 !important; }
+        .exit-now { top: -50% !important; opacity: 0 !important; }
+
+        #birthdayText { font-family: 'Great Vibes', cursive; font-size: 80px; color: white; position: fixed; left: 50%; top: 150%; transform: translate(-50%, -50%); transition: all 0.8s; z-index: 10;}
+        #wishDetailText { font-family: 'Great Vibes', cursive; font-size: 40px; color: white; position: fixed; left: 50%; top: 150%; transform: translate(-50%, -50%); transition: all 0.8s; white-space: nowrap; z-index: 10;}
+
+        /* LEVEL UP SURPRISE - SMOOTHED */
+        #levelUpWrapper {
+            position: fixed; top: 150%; left: 50%; transform: translate(-50%, -50%);
+            display: flex; flex-direction: column; align-items: center; z-index: 20;
+            transition: all 1s cubic-bezier(0.65, 0, 0.35, 1); opacity: 0;
+            user-select: none;
+        }
+        .level-circle {
+            width: 200px; height: 200px; border: 6px solid white; border-radius: 50%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            background: rgba(0, 0, 0, 0.3); cursor: pointer; 
+            transition: box-shadow 0.4s ease, transform 0.4s ease; /* Smoother light */
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+        .level-number { font-size: 80px; color: white; font-weight: bold; margin-bottom: -10px; }
+        .level-label { font-size: 16px; color: white; font-weight: bold; }
+        
+        .shake { animation: shakeAnim 0.3s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes shakeAnim {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        
+        /* Container untuk menumpuk teks di tempat yang sama */
+        .action-text-area { position: relative; margin-top: 20px; width: 300px; height: 60px; display: flex; justify-content: center; align-items: center;}
+
+        #traitUnlocked, #skillPointsDisplay {
+            position: absolute; width: 100%; text-align: center;
+            font-weight: bold; color: white; transition: opacity 1s ease;
+        }
+
+        #traitUnlocked {
+            font-size: 28px; display: none; cursor: pointer; 
+            animation: twitch 0.8s infinite; text-shadow: 0 0 15px white;
+        }
+        #skillPointsDisplay { font-size: 24px; opacity: 0; text-shadow: 0 0 10px white; pointer-events: none; }
+
+        @keyframes twitch { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); opacity: 0.8; } }
+        #flashOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; opacity: 0; z-index: 100; pointer-events: none; }
+
+        /* TRAITS REVEAL */
+        #traitsContent {
+            position: fixed; left: 50%; top: 120%;
+            transform: translateX(-50%); width: 85%; max-width: 800px;
+            color: white; font-family: 'Quicksand', sans-serif;
+            font-size: 16px; line-height: 1.5; text-align: left;
+            opacity: 0; transition: all 1.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+            z-index: 15;
+        }
+        .trait-item { margin-bottom: 18px; }
+        .trait-title { font-weight: 700; color: #fff; display: block; margin-bottom: 3px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 2px; }
+
+        .ui-up { top: 25% !important; } 
+        .ui-up .level-circle { transform: scale(0.6) !important; }
+        .ui-up .action-text-area { transform: scale(0.8); margin-top: 5px; }
+
+        .show-traits { top: 45% !important; opacity: 1 !important; }
+        .fade-out-trait { opacity: 0 !important; pointer-events: none; }
+
+        /* STATUS BARS SECTION */
+        #statusSection {
+            position: fixed; left: 50%; top: 45%; transform: translateX(-50%);
+            width: 90%; max-width: 850px; display: grid;
+            grid-template-columns: 1fr 1fr; gap: 20px 60px;
+            opacity: 0; transition: opacity 1s ease; pointer-events: none;
+            z-index: 15;
+        }
+
+        .status-item { display: flex; flex-direction: column; color: white; font-family: 'Quicksand', sans-serif; }
+        .status-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .status-name { font-size: 18px; font-weight: bold; }
+        .status-add { cursor: pointer; font-size: 22px; font-weight: bold; color: #fff; transition: 0.2s; user-select: none; }
+        .status-add:hover { transform: scale(1.3); text-shadow: 0 0 10px white; }
+        
+        .bar-bg { background: rgba(255,255,255,0.1); height: 12px; border-radius: 2px; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.3); }
+        .bar-fill { background: white; height: 100%; width: 15%; transition: width 0.4s ease; box-shadow: 0 0 10px white; }
+
+        #completeBtn {
+            position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%);
+            padding: 15px 40px; background: rgba(255,255,255,0.2); border: 2px solid white;
+            color: white; font-weight: bold; border-radius: 30px; cursor: pointer;
+            display: none; opacity: 0; transition: all 1s ease;
+            font-family: 'Quicksand', sans-serif; font-size: 18px; z-index: 30;
+        }
+        #completeBtn:hover { background: white; color: black; }
+
+        /* FINAL PAGE */
+        #finalWhitePage {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 2000; display: none; align-items: center;
+            justify-content: center; opacity: 0; transition: opacity 1.5s ease;
+        }
+        #typewriterContainer {
+            width: 75%; max-width: 900px; color: #222;
+            font-family: 'Quicksand', sans-serif; font-size: 20px;
+            line-height: 1.8; text-align: justify; font-weight: 500;
+        }
+        .btn-glow { box-shadow: 0 0 80px 30px white !important; background: white !important; color: black !important; transform: translateX(-50%) scale(1.1); }
+    </style>
+</head>
+<body>
+
+    <canvas id="starCanvas"></canvas>
+    <div id="flashOverlay"></div>
+
+    <div id="finalWhitePage">
+        <div id="typewriterContainer"></div>
+    </div>
+
+    <audio id="myAudio" loop> 
+        <source src="Hindia - Bayangkan Jika Kita Tidak Menyerah (Official Lyric Video).mp3" type="audio/mpeg">
+    </audio>
+
+    <div id="mainWrapper">
+        <div class="bg-image">
+            <div class="login-container" id="loginBox">
+                <h2>Masukan nama dan kata sandi.</h2>
+                <input type="text" id="namaInput" placeholder="Nama">
+                <input type="password" id="sandiInput" placeholder="Kata Sandi">
+                <button id="aksesBtn">Aksess</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="now-playing" id="musicPopUp">
+        <p style="font-size: 13px; font-weight: bold; margin-bottom: 10px;">Now playing...</p>
+        <div class="cover-art"></div> 
+        <div style="text-align: center; margin-top: 15px;">
+            <p style="font-size: 14px; font-weight: bold; margin: 0; color: #000;">Bayangkan jika tidak menyerah</p>
+            <p style="font-size: 12px; color: #333; font-weight: bold;">-Hindia-</p>
+        </div>
+    </div>
+
+    <div id="birthdayText">Happy Birthday</div>
+    <div id="wishDetailText">semoga lancar terus apa yang kamu pengen dan dipermudah</div>
+
+    <div id="longMessageContainer" class="wish-container">
+        <div class="wish-text-content">
+            Halooo sayanggg, it's been nice to know you! dan sekarang kamu ulang tahun yaaa, cieeee 22 nihh huyyy. 
+            aku gak bisa nyampein banyak karena kita LDR an tapiii, aku selalu berusaha yang terbaik maybe bukan hasil yang terbaik juga tapi sincere dari aku inii. 
+            tetap semangat yaa selalu ceria, ketawanya jugaa banyakin, dan menjadi orang yang lebih dari status kamu yang sekarang. 
+            banyakin makan dan minum yaa jangan sampai telat, ini bermaksud untuk menggantikan video yang kamu mauu tapi kalo kamu mau jugaa aku bikinin bisaa kokk. 
+            <br><br>
+            <strong>i loveee youu sayanggg</strong>
+        </div>
+        <img src="aca.jpeg" alt="Sayangku" class="wish-photo">
+    </div>
+
+    <div id="levelUpWrapper">
+        <div class="level-circle" id="levelCircle">
+            <div class="level-number" id="currentLvl">1</div>
+            <div class="level-label">Level Up!</div>
+        </div>
+        <div class="action-text-area">
+            <div id="traitUnlocked">Trait Unlocked!<br><span style="font-size: 12px;">Click to reveal!</span></div>
+            <div id="skillPointsDisplay">Skill points : <span id="pointsNum">5</span></div>
+        </div>
+    </div>
+
+    <div id="traitsContent">
+        <div class="trait-item"><span class="trait-title">Career Catalyst:</span> Mendapatkan tambahan +15% focus saat mengerjakan portofolio atau CV. Pasif ini aktif secara otomatis setiap kali melihat notifikasi LinkedIn.</div>
+        <div class="trait-item"><span class="trait-title">Networking Pulse:</span> Peluang 25% untuk mendapatkan info lowongan kerja atau peluang bisnis hanya dengan mengobrol santai di warung kopi atau acara reuni.</div>
+        <div class="trait-item"><span class="trait-title">Selective Social Circle:</span> Mengurangi konsumsi energi sosial secara drastis dengan hanya berinteraksi dengan party member (teman) yang benar-benar suportif dan satu frekuensi.</div>
+    </div>
+
+    <div id="statusSection">
+        <div class="status-item">
+            <div class="status-header"><span class="status-name">Strength</span><span class="status-add" onclick="updateStat('str-bar')">+</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="str-bar" style="width: 15%;"></div></div>
+        </div>
+        <div class="status-item">
+            <div class="status-header"><span class="status-name">Intellegence</span><span class="status-add" onclick="updateStat('int-bar')">+</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="int-bar" style="width: 30%;"></div></div>
+        </div>
+        <div class="status-item">
+            <div class="status-header"><span class="status-name">Vitality</span><span class="status-add" onclick="updateStat('vit-bar')">+</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="vit-bar" style="width: 20%;"></div></div>
+        </div>
+        <div class="status-item">
+            <div class="status-header"><span class="status-name">Focus</span><span class="status-add" onclick="updateStat('foc-bar')">+</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="foc-bar" style="width: 25%;"></div></div>
+        </div>
+        <div class="status-item">
+            <div class="status-header"><span class="status-name">Agility</span><span class="status-add" onclick="updateStat('agi-bar')">+</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="agi-bar" style="width: 40%;"></div></div>
+        </div>
+        <div class="status-item">
+            <div class="status-header"><span class="status-name">Perception</span><span class="status-add" onclick="updateStat('per-bar')">+</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="per-bar" style="width: 10%;"></div></div>
+        </div>
+    </div>
+
+    <button id="completeBtn">Complete Level Up</button>
+
+    <script>
+        // LOGIKA BINTANG
+        const canvas = document.getElementById('starCanvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize); resize();
+        class Star {
+            constructor() { this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height; this.size = Math.random() * 2; this.opacity = Math.random(); this.speed = Math.random() * 0.02; }
+            draw() { ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); }
+            update() { this.opacity += this.speed; if (this.opacity > 1 || this.opacity < 0) this.speed *= -1; }
+        }
+        for (let i = 0; i < 200; i++) stars.push(new Star());
+        function animateStars() { ctx.clearRect(0, 0, canvas.width, canvas.height); stars.forEach(s => { s.update(); s.draw(); }); requestAnimationFrame(animateStars); }
+        animateStars();
+
+        // ELEMEN & VARIABEL
+        const audio = document.getElementById('myAudio');
+        const tombol = document.getElementById('aksesBtn');
+        const wrapper = document.getElementById('mainWrapper');
+        const levelWrapper = document.getElementById('levelUpWrapper');
+        const levelCircle = document.getElementById('levelCircle');
+        const lvlNumDisplay = document.getElementById('currentLvl');
+        const traitText = document.getElementById('traitUnlocked');
+        const flash = document.getElementById('flashOverlay');
+        const traitsReveal = document.getElementById('traitsContent');
+        const skillDisplay = document.getElementById('skillPointsDisplay');
+        const statusSection = document.getElementById('statusSection');
+        const completeBtn = document.getElementById('completeBtn');
+        const finalPage = document.getElementById('finalWhitePage');
+        const typewriterContainer = document.getElementById('typewriterContainer');
+
+        let currentLevel = 1, clickCount = 0, lvl21Clicks = 0, points = 5;
+        const finalMsg = " Halooo sayangg, banyak yang terjadi yaa di hampir 6 bulan kita inii btw hari ini ultah myonlyever jugaa lohh dan hari ini juga kita mulai sc lagi. aku orang yang cukup suka menyimpulkan sendiri, maaf yaa biasa nya cara cara aku untuk mendapatkan sesuatu dari kamu malah berbalik lagi ke kamu, aku cukup diem orangnya apa apa disembuyiin karena aku berprinsip kalo gak nanya mungkin aku gak kasih tau tapi aku belajar cerita bareng kamu, mungkin kalo begini mereka suka dan aku mulai berdiskusi tentang prefenresi bareng kamu. banyak yang gak aku tahu cara ber personalitas dan menanggapi personal orang lain dan aku ketemu kamu dimana aku belajar dan banyak cara aku menyelesaikan itu salah aku mohon maaf bila kamu merasa seperti bersalah atau apapun dengan konotasi negatif, aku cuman mau kita yang happy happy dan bareng teruss. makasihh yaaa sayanggg";
+
+        tombol.addEventListener('click', function() {
+            if (document.getElementById('namaInput').value === "sayangku" && document.getElementById('sandiInput').value === "myonlyever") {
+                document.getElementById('loginBox').classList.add('box-fade');
+                audio.play();
+                setTimeout(() => { wrapper.classList.add('total-exit'); }, 200);
+                setTimeout(() => { document.getElementById('musicPopUp').classList.add('show'); }, 1000);
+                setTimeout(() => { document.getElementById('musicPopUp').classList.remove('show'); }, 4000);
+                setTimeout(() => { document.getElementById('birthdayText').classList.add('show-now'); }, 2000);
+                setTimeout(() => { document.getElementById('birthdayText').classList.remove('show-now'); document.getElementById('birthdayText').classList.add('exit-now'); }, 9000);
+                setTimeout(() => { document.getElementById('wishDetailText').classList.add('show-now'); }, 10000);
+                setTimeout(() => { document.getElementById('wishDetailText').classList.remove('show-now'); document.getElementById('wishDetailText').classList.add('exit-now'); }, 17000);
+                setTimeout(() => { document.getElementById('longMessageContainer').classList.add('show-now'); }, 18000);
+                setTimeout(() => { document.getElementById('longMessageContainer').classList.remove('show-now'); document.getElementById('longMessageContainer').classList.add('exit-now'); }, 33000);
+                setTimeout(() => { levelWrapper.style.opacity = "1"; levelWrapper.style.top = "50%"; }, 34000); 
+            }
+        });
+
+        // LEVEL UP LOGIC - SMOOTHED
+        levelCircle.addEventListener('click', function() {
+            if (currentLevel >= 22) return;
+            
+            // Subtle Vibration
+            levelCircle.classList.remove('shake');
+            void levelCircle.offsetWidth;
+            levelCircle.classList.add('shake');
+
+            if (currentLevel < 21) {
+                levelCircle.style.boxShadow = "0 0 30px white";
+                setTimeout(() => { levelCircle.style.boxShadow = "0 0 15px rgba(255,255,255,0.2)"; }, 200);
+                clickCount++; 
+                if (clickCount >= 2) { currentLevel++; lvlNumDisplay.innerText = currentLevel; clickCount = 0; }
+            } else if (currentLevel === 21) {
+                lvl21Clicks++;
+                // Smoother scaling and glow stacking
+                let scaleVal = 1 + (lvl21Clicks * 0.04); 
+                let glowIntensity = lvl21Clicks * 12;
+                levelCircle.style.transform = `scale(${scaleVal})`;
+                levelCircle.style.boxShadow = `0 0 ${glowIntensity}px white`;
+
+                if (lvl21Clicks >= 20) {
+                    flash.style.opacity = "1";
+                    setTimeout(() => {
+                        currentLevel = 22; lvlNumDisplay.innerText = "22";
+                        levelCircle.style.transform = "scale(1)"; 
+                        levelCircle.style.boxShadow = "0 0 50px white";
+                        flash.style.opacity = "0"; flash.style.transition = "opacity 1s ease";
+                        traitText.style.display = "block";
+                    }, 150);
+                }
+            }
+        });
+
+        // REVEAL TRAITS & SWAP TO SKILL POINTS
+        traitText.addEventListener('click', function() {
+            levelWrapper.classList.add('ui-up');
+            traitsReveal.classList.add('show-traits');
+            
+            setTimeout(() => {
+                // Fade out traits and "Trait Unlocked"
+                traitsReveal.classList.add('fade-out-trait');
+                traitText.style.opacity = "0";
+                
+                setTimeout(() => {
+                    traitText.style.display = "none";
+                    // Fade in Skill Points at the SAME position
+                    skillDisplay.style.opacity = "1";
+                    statusSection.style.opacity = "1";
+                    statusSection.style.pointerEvents = "auto";
+                }, 1000);
+            }, 15000); 
+        });
+
+        // STATUS BAR LOGIC - FIXED STRENGTH
+        function updateStat(id) {
+            if (points > 0) {
+                points--; 
+                document.getElementById('pointsNum').innerText = points;
+                let bar = document.getElementById(id);
+                // Extract current percentage properly
+                let currentWidth = parseFloat(bar.style.width) || 0;
+                bar.style.width = (currentWidth + 15) + "%";
+                
+                if (points === 0) { 
+                    completeBtn.style.display = "block"; 
+                    setTimeout(() => completeBtn.style.opacity = "1", 100); 
+                }
+            }
+        }
+
+        completeBtn.addEventListener('click', function() {
+            completeBtn.classList.add('btn-glow');
+            setTimeout(() => {
+                finalPage.style.display = "flex";
+                setTimeout(() => { finalPage.style.opacity = "1"; startTypewriter(); }, 100);
+            }, 1000);
+        });
+
+        function startTypewriter() {
+            let i = 0; const speed = 40;
+            function type() {
+                if (i < finalMsg.length) {
+                    typewriterContainer.innerHTML += finalMsg.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            type();
+        }
+    </script>
+</body>
+</html>
